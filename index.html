@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e293b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="作業記録">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>作業記録 スマホ入力</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --surface: #fff; --text: #0f172a; --sub: #64748b; --border: #cbd5e1;
+    --header: #1e293b; --accent: #2563eb; --accent-light: #dbeafe; --danger: #dc2626; --ok: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--header); color: #fff;
+    display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; min-height: 52px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header button { background: transparent; color: #fff; border: 1px solid #475569; border-radius: 8px; padding: 6px 10px; font-size: 15px; }
+  main { padding: 12px 12px calc(96px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+  [hidden] { display: none !important; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .notice { background: #fff7ed; border-color: #fdba74; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; min-width: 0; }
+  label { display: block; font-size: 14px; color: var(--sub); margin: 10px 0 4px; }
+  label:first-child { margin-top: 0; }
+  input, select, textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; color: var(--text); font-family: inherit; }
+  textarea { min-height: 80px; resize: vertical; }
+  button { font-family: inherit; cursor: pointer; }
+  .btn { display: block; width: 100%; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); margin-top: 8px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+  .btn.danger { color: var(--danger); border-color: #fca5a5; }
+  .btn.small { display: inline-block; width: auto; padding: 6px 12px; font-size: 14px; margin-top: 0; }
+  .btn:disabled { opacity: .5; }
+  .muted { color: var(--sub); font-size: 14px; }
+  .item { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px; color: var(--text); font-size: 16px; }
+  .item .t { font-weight: bold; }
+  .item .m { color: var(--sub); font-size: 14px; }
+  .badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; }
+  .badge.unsent { background: #fef3c7; color: #92400e; }
+  .badge.sent { background: #dcfce7; color: #166534; }
+  .section-title { font-weight: bold; margin: 18px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+  .part { border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 8px; }
+  .part:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .part .name { font-size: 13px; color: var(--sub); min-height: 1em; }
+  .x { flex: 0 0 auto !important; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--danger); font-size: 18px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .thumb { position: relative; width: 88px; height: 88px; }
+  .thumb img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  .thumb button { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 13px; border: 0; background: var(--danger); color: #fff; font-size: 14px; line-height: 26px; padding: 0; }
+  .photo-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 8px; background: #fff; font-size: 15px; margin-top: 8px; }
+  .photo-btn input { display: none; }
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(241,245,249,.96); border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); z-index: 5; }
+  .bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; }
+  .bottom .btn { margin-top: 0; }
+  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #0f172a; color: #fff;
+    padding: 10px 16px; border-radius: 10px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; max-width: 90%; }
+  #toast.show { opacity: .95; }
+  .readonly input, .readonly select, .readonly textarea { background: #f8fafc; }
+  ol.help { padding-left: 1.3em; margin: 6px 0; }
+  ol.help li { margin-bottom: 6px; }
+  .busy { position: fixed; inset: 0; background: rgba(15,23,42,.35); display: flex; align-items: center; justify-content: center; z-index: 20; color: #fff; font-size: 17px; }
+</style>
+</head>
+<body>
+<header>
+  <button id="backBtn" hidden>‹ 戻る</button>
+  <h1 id="title">作業記録</h1>
+  <button id="helpBtn">使い方</button>
+</header>
+
+<!-- ================= 一覧 ================= -->
+<main id="viewList">
+  <div id="noCandidates" class="card notice" hidden>
+    <b>はじめに、PCの候補を読み込んでください。</b>
+    <div class="muted">車両と部品を選べるようになります。PCのアプリが OneDrive の「作業記録_スマホ取り込み」フォルダに置いた「作業記録_候補.json」を選びます。</div>
+    <button class="btn" data-act="loadCandidates">候補を読み込む</button>
+  </div>
+
+  <button class="btn primary" data-act="new">＋ 新しい記録</button>
+
+  <div class="section-title">記録 <span id="countText" class="muted"></span></div>
+  <div id="list"></div>
+  <div id="empty" class="muted" hidden>まだ記録はありません。</div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="muted" id="candText"></div>
+    <button class="btn" data-act="loadCandidates">候補を読み込む(車両・部品)</button>
+    <button class="btn danger" data-act="clearSent" id="clearSentBtn">送信済みの記録を消す</button>
+    <div class="muted" id="storageText" style="margin-top:8px"></div>
+  </div>
+</main>
+
+<!-- ================= 入力 ================= -->
+<main id="viewEdit" hidden>
+  <div id="sentNote" class="card notice" hidden>
+    この記録は送信済みです(<span id="sentAt"></span>)。PCに取り込み済みなら、ここで直してもPCには反映されません。
+    <button class="btn" data-act="unsend">未送信に戻す(送り直す)</button>
+  </div>
+  <div id="form">
+    <div class="card">
+      <label for="fDate">作業日</label>
+      <input id="fDate" type="date">
+      <label for="fVehicle">車両</label>
+      <select id="fVehicle"></select>
+      <input id="fVehicleText" placeholder="車種・ナンバー(候補を読み込むと選べます)" hidden>
+      <label for="fTitle">タイトル</label>
+      <input id="fTitle" placeholder="例: オイル交換" enterkeyhint="done">
+    </div>
+
+    <div class="section-title">作業内容と写真 <button class="btn small" data-act="addStep">＋ 作業を追加</button></div>
+    <div id="steps"></div>
+
+    <div class="section-title">部品 <button class="btn small" data-act="addPart">＋ 部品を追加</button></div>
+    <div class="card" id="partsCard"><div id="parts"></div><div id="noParts" class="muted">部品はありません。</div></div>
+
+    <div class="card">
+      <label for="fLabor">工賃(円・税込)</label>
+      <input id="fLabor" inputmode="numeric" placeholder="例: 5000">
+      <div class="muted" id="totalText" style="margin-top:8px"></div>
+    </div>
+
+    <button class="btn danger" data-act="delete" id="deleteBtn">この記録を削除</button>
+  </div>
+  <datalist id="partList"></datalist>
+</main>
+
+<!-- ================= 使い方 ================= -->
+<main id="viewHelp" hidden>
+  <div class="card">
+    <b>はじめに(1回だけ)</b>
+    <ol class="help">
+      <li>このページをホーム画面に追加します(iPhone: 共有ボタン →「ホーム画面に追加」/ Android: メニュー →「ホーム画面に追加」)。追加すると電波がなくても開けて、記録が消えにくくなります。</li>
+      <li>スマホに OneDrive アプリを入れて、PCと同じアカウントでサインインします。</li>
+      <li>PCのアプリの「設定」→「全般」→「候補を書き出す」を押します。</li>
+      <li>このページの「候補を読み込む」で、OneDrive の「作業記録_スマホ取り込み」フォルダの「作業記録_候補.json」を選びます。</li>
+    </ol>
+  </div>
+  <div class="card">
+    <b>ふだんの使い方</b>
+    <ol class="help">
+      <li>「＋ 新しい記録」で入力して「保存」します。電波がなくても保存できます(このスマホの中に保存されます)。</li>
+      <li>PCに送るときは、下の「未送信を送る」を押します。共有の画面で OneDrive を選び、「作業記録_スマホ取り込み」フォルダに保存します。</li>
+      <li>「保存できましたか?」に「OK」と答えると、送信済みになります。</li>
+      <li>PCのアプリを起動すると、取り込むか聞かれます。取り込んだファイルは OneDrive から消えます。</li>
+      <li>取り込みが終わったら、このページで「送信済みの記録を消す」を押します。</li>
+    </ol>
+    <div class="muted">共有の画面に OneDrive が出ないときは、ファイルとして保存されます。「ファイル」アプリなどで OneDrive の「作業記録_スマホ取り込み」フォルダへ移してください。</div>
+  </div>
+  <div class="card">
+    <b>車両や部品が増えたとき</b>
+    <div class="muted">PCのアプリを閉じると候補ファイルが新しくなります。このページでもう一度「候補を読み込む」を押してください。</div>
+  </div>
+</main>
+
+<div class="bottom" id="bottomList">
+  <div class="inner"><button class="btn primary" data-act="send" id="sendBtn">未送信を送る</button></div>
+</div>
+<div class="bottom" id="bottomEdit" hidden>
+  <div class="inner">
+    <button class="btn" data-act="cancel">戻る</button>
+    <button class="btn primary" data-act="save" id="saveBtn">保存</button>
+  </div>
+</div>
+
+<input type="file" id="candFile" hidden>
+<div id="toast"></div>
+<div id="busy" class="busy" hidden>写真を準備しています…</div>
+
+<script>
+"use strict";
+const FILE_FORMAT = "sagyokiroku-mobile";
+const CAND_FORMAT = "sagyokiroku-candidates";
+const MAX_SIDE = 1600, JPEG_QUALITY = 0.82;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, "");
+const pad = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; };
+const fmtDate = s => s ? s.replace(/-/g, "/") : "";
+const fmtTime = iso => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const yen = n => n == null ? "" : "¥" + Math.round(n).toLocaleString("ja-JP");
+function num(s) {
+  const t = String(s ?? "").replace(/[,，¥￥円\s]/g, "").replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ---------------- 保存(IndexedDB) ----------------
+let dbPromise;
+function db() {
+  return dbPromise ??= new Promise((res, rej) => {
+    const r = indexedDB.open("sagyokiroku", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("records", { keyPath: "id" });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction("records", mode);
+    let out;
+    const req = fn(t.objectStore("records"));
+    if (req) req.onsuccess = () => { out = req.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error("保存できませんでした"));
+  });
+}
+const allRecords = () => tx("readonly", s => s.getAll());
+const putRecord = r => tx("readwrite", s => s.put(r));
+const deleteRecord = id => tx("readwrite", s => s.delete(id));
+
+// ---------------- 候補(車両・部品) ----------------
+function getCand() {
+  try { return JSON.parse(localStorage.getItem("candidates") || "null"); } catch { return null; }
+}
+function loadCandidates() { $("#candFile").value = ""; $("#candFile").click(); }
+$("#candFile").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.format !== CAND_FORMAT) throw new Error("「作業記録_候補.json」ではありません。");
+    const cand = {
+      vehicles: (data.vehicles || []).filter(v => v && v.id).map(v => ({ id: String(v.id), text: String(v.text || "") })),
+      parts: (data.parts || []).filter(p => p && p.number).map(p => ({ number: String(p.number), name: String(p.name || ""), price: p.price ?? null })),
+      loadedAt: new Date().toISOString(),
+      fileDate: f.lastModified ? new Date(f.lastModified).toISOString() : null,
+    };
+    localStorage.setItem("candidates", JSON.stringify(cand));
+    toast(`車両 ${cand.vehicles.length} 台・部品 ${cand.parts.length} 件を読み込みました`);
+    renderList();
+  } catch (err) {
+    alert("読み込めませんでした。\n" + err.message);
+  }
+});
+
+// ---------------- 画面の切り替え ----------------
+let view = "list";
+function show(name) {
+  view = name;
+  $("#viewList").hidden = name !== "list";
+  $("#viewEdit").hidden = name !== "edit";
+  $("#viewHelp").hidden = name !== "help";
+  $("#bottomList").hidden = name !== "list";
+  $("#bottomEdit").hidden = name !== "edit";
+  $("#backBtn").hidden = name === "list";
+  $("#helpBtn").hidden = name !== "list";
+  $("#title").textContent = name === "edit" ? (cur && cur.isNew ? "新しい記録" : "記録") : name === "help" ? "使い方" : "作業記録";
+  window.scrollTo(0, 0);
+}
+
+// ---------------- 一覧 ----------------
+async function renderList() {
+  const recs = (await allRecords()).sort((a, b) => (b.workDate || "").localeCompare(a.workDate || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+  const cand = getCand();
+  const vmap = new Map((cand?.vehicles || []).map(v => [v.id, v.text]));
+  const unsent = recs.filter(r => !r.sent);
+  $("#list").innerHTML = recs.map(r => {
+    const photos = (r.steps || []).reduce((n, s) => n + (s.images || []).length, 0);
+    const vehicle = r.vehicleId ? (vmap.get(r.vehicleId) || r.vehicleText) : r.vehicleText;
+    return `<button class="item" data-open="${esc(r.id)}">
+      <div class="t">${esc(r.title || "(無題)")}<span class="badge ${r.sent ? "sent" : "unsent"}">${r.sent ? "送信済み" : "未送信"}</span></div>
+      <div class="m">${esc(fmtDate(r.workDate))}　${esc(vehicle || "車両未設定")}${photos ? `　📷${photos}` : ""}</div>
+    </button>`;
+  }).join("");
+  $("#empty").hidden = recs.length > 0;
+  $("#countText").textContent = recs.length ? `${recs.length} 件(未送信 ${unsent.length} 件)` : "";
+  $("#sendBtn").textContent = unsent.length ? `未送信の ${unsent.length} 件を送る` : "未送信の記録はありません";
+  $("#sendBtn").disabled = unsent.length === 0;
+  $("#clearSentBtn").disabled = !recs.some(r => r.sent);
+  $("#noCandidates").hidden = !!cand;
+  $("#candText").textContent = cand
+    ? `候補: 車両 ${cand.vehicles.length} 台・部品 ${cand.parts.length} 件(${fmtTime(cand.fileDate || cand.loadedAt)} のファイル)`
+    : "候補はまだ読み込んでいません。";
+  if (navigator.storage?.estimate) {
+    navigator.storage.estimate().then(e => {
+      if (e.usage != null) $("#storageText").textContent = `このスマホで使っている容量: 約 ${(e.usage / 1048576).toFixed(1)} MB`;
+    }).catch(() => {});
+  }
+}
+
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest("[data-open]");
+  if (!b) return;
+  const recs = await allRecords();
+  const r = recs.find(x => x.id === b.dataset.open);
+  if (r) openEdit(r);
+});
+
+// ---------------- 入力 ----------------
+let cur = null;        // 編集中の記録
+let snapshot = "";     // 開いたときの内容(変更の確認用)
+
+function blankRecord() {
+  return {
+    id: newId(), isNew: true, title: "", workDate: today(), vehicleId: "", vehicleText: "", laborCost: null,
+    parts: [], steps: [{ text: "", images: [] }], sent: false, sentAt: null,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+}
+
+function openEdit(r) {
+  cur = structuredClone(r);
+  if (!cur.steps || !cur.steps.length) cur.steps = [{ text: "", images: [] }];
+  cur.parts = cur.parts || [];
+  const cand = getCand();
+
+  // 車両の選択肢
+  const sel = $("#fVehicle");
+  const vehicles = cand?.vehicles || [];
+  sel.innerHTML = `<option value="">(車両未設定)</option>` + vehicles.map(v => `<option value="${esc(v.id)}">${esc(v.text)}</option>`).join("");
+  if (cur.vehicleId && !vehicles.some(v => v.id === cur.vehicleId))
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(cur.vehicleId)}">${esc(cur.vehicleText || "(候補にない車両)")}</option>`);
+  sel.value = cur.vehicleId || "";
+  const freeText = vehicles.length === 0;
+  sel.hidden = freeText;
+  $("#fVehicleText").hidden = !freeText;
+  $("#fVehicleText").value = cur.vehicleId ? "" : (cur.vehicleText || "");
+
+  // 部品の候補
+  $("#partList").innerHTML = (cand?.parts || []).map(p => `<option value="${esc(p.number)}">${esc(p.name)}</option>`).join("");
+
+  $("#fDate").value = cur.workDate || today();
+  $("#fTitle").value = cur.title || "";
+  $("#fLabor").value = cur.laborCost ?? "";
+  renderSteps();
+  renderParts();
+  updateTotal();
+
+  const ro = !!cur.sent;
+  $("#sentNote").hidden = !ro;
+  $("#sentAt").textContent = fmtTime(cur.sentAt);
+  $("#form").classList.toggle("readonly", ro);
+  $("#form").querySelectorAll("input, select, textarea, button").forEach(el => el.disabled = ro);
+  $("#saveBtn").disabled = ro;
+  $("#deleteBtn").hidden = !!cur.isNew;
+  $("#deleteBtn").disabled = false;   // 送信済みでも削除はできる
+  show("edit");
+  snapshot = JSON.stringify(readForm());
+}
+
+function renderSteps() {
+  $("#steps").innerHTML = cur.steps.map((s, i) => `
+    <div class="card" data-step="${i}">
+      <div class="row"><b style="flex:1">作業 ${i + 1}</b>${cur.steps.length > 1 ? `<button class="x" data-del-step="${i}" title="この作業を消す">×</button>` : ""}</div>
+      <textarea data-step-text="${i}" placeholder="作業の内容">${esc(s.text)}</textarea>
+      <div class="thumbs">${(s.images || []).map((im, k) => `
+        <div class="thumb"><img src="${im.data}" alt=""><button data-del-img="${i}:${k}" title="写真を消す">×</button></div>`).join("")}
+      </div>
+      <label class="photo-btn">📷 写真を追加<input type="file" accept="image/*" multiple data-add-img="${i}"></label>
+    </div>`).join("");
+}
+
+function renderParts() {
+  const cand = getCand();
+  const names = new Map((cand?.parts || []).map(p => [p.number, p.name]));
+  $("#parts").innerHTML = cur.parts.map((p, i) => `
+    <div class="part" data-part="${i}">
+      <div class="row">
+        <input data-pn="${i}" list="partList" placeholder="品番" value="${esc(p.partNumber)}" autocomplete="off">
+        <button class="x" data-del-part="${i}" title="この部品を消す">×</button>
+      </div>
+      <div class="name" data-pname="${i}">${esc(names.get(p.partNumber) || "")}</div>
+      <div class="row">
+        <div><label>数量</label><input data-pq="${i}" inputmode="decimal" value="${esc(p.quantity ?? 1)}"></div>
+        <div><label>単価(円)</label><input data-pp="${i}" inputmode="numeric" value="${esc(p.unitPrice ?? "")}"></div>
+      </div>
+    </div>`).join("");
+  $("#noParts").hidden = cur.parts.length > 0;
+}
+
+/** 画面の入力を cur に写して返す */
+function readForm() {
+  if (!cur) return null;
+  cur.workDate = $("#fDate").value;
+  cur.title = $("#fTitle").value.trim();
+  const cand = getCand();
+  if (!$("#fVehicle").hidden) {
+    cur.vehicleId = $("#fVehicle").value;
+    const opt = $("#fVehicle").selectedOptions[0];
+    cur.vehicleText = cur.vehicleId && opt ? opt.textContent : "";
+  } else {
+    cur.vehicleId = "";
+    cur.vehicleText = $("#fVehicleText").value.trim();
+  }
+  cur.laborCost = num($("#fLabor").value);
+  cur.steps.forEach((s, i) => { const t = document.querySelector(`[data-step-text="${i}"]`); if (t) s.text = t.value; });
+  cur.parts.forEach((p, i) => {
+    const pn = document.querySelector(`[data-pn="${i}"]`);
+    if (!pn) return;
+    p.partNumber = pn.value.trim();
+    const q = num(document.querySelector(`[data-pq="${i}"]`).value);
+    p.quantity = q != null && q > 0 ? q : 1;
+    p.unitPrice = num(document.querySelector(`[data-pp="${i}"]`).value);
+  });
+  return { ...cur, isNew: undefined };
+}
+
+function updateTotal() {
+  if (!cur) return;
+  readForm();
+  const parts = cur.parts.reduce((n, p) => n + (p.unitPrice != null ? p.unitPrice * (p.quantity || 1) : 0), 0);
+  const total = parts + (cur.laborCost || 0);
+  $("#totalText").textContent = total ? `合計 ${yen(total)}(部品 ${yen(parts)}・工賃 ${yen(cur.laborCost || 0)})` : "";
+}
+
+$("#viewEdit").addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.pn !== undefined) {
+    // 候補の品番を選んだら、品名と単価を入れる
+    const cand = getCand();
+    const hit = (cand?.parts || []).find(p => p.number === t.value.trim());
+    const i = t.dataset.pn;
+    document.querySelector(`[data-pname="${i}"]`).textContent = hit ? hit.name : "";
+    const price = document.querySelector(`[data-pp="${i}"]`);
+    if (hit && hit.price != null && price.value.trim() === "") price.value = hit.price;
+  }
+  updateTotal();
+});
+
+$("#viewEdit").addEventListener("change", async e => {
+  const t = e.target;
+  if (t.dataset.addImg === undefined) return;
+  const i = Number(t.dataset.addImg);
+  const files = [...t.files];
+  t.value = "";
+  if (!files.length) return;
+  readForm();
+  $("#busy").hidden = false;
+  try {
+    for (const f of files) {
+      const data = await resizeImage(f);
+      cur.steps[i].images.push({ name: "photo_" + stamp() + "_" + Math.random().toString(36).slice(2, 6) + ".jpg", data });
+    }
+  } catch (err) {
+    alert("写真を読み込めませんでした。\n" + err.message);
+  } finally {
+    $("#busy").hidden = true;
+  }
+  renderSteps();
+});
+
+/** 写真を長い辺 MAX_SIDE までに縮小して JPEG の data URL にする */
+function resizeImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+        g.drawImage(img, 0, 0, w, h);
+        res(c.toDataURL("image/jpeg", JPEG_QUALITY));
+      } catch (err) { rej(err); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("この形式の写真は読み込めません")); };
+    img.src = url;
+  });
+}
+
+async function saveRecord() {
+  const r = readForm();
+  if (!r.title) { alert("タイトルを入れてください。"); $("#fTitle").focus(); return; }
+  if (!r.workDate) { alert("作業日を入れてください。"); $("#fDate").focus(); return; }
+  r.steps = r.steps.filter(s => s.text.trim() || s.images.length);
+  r.parts = r.parts.filter(p => p.partNumber);
+  r.updatedAt = new Date().toISOString();
+  delete r.isNew;
+  try {
+    await putRecord(r);
+  } catch (err) {
+    alert("保存できませんでした(スマホの空き容量が足りないかもしれません)。\n" + err.message);
+    return;
+  }
+  toast("保存しました");
+  cur = null;
+  await renderList();
+  show("list");
+}
+
+function leaveEdit() {
+  if (cur && !cur.sent && JSON.stringify(readForm()) !== snapshot && !confirm("保存していない変更があります。保存せずに戻りますか?")) return;
+  cur = null;
+  renderList();
+  show("list");
+}
+
+// ---------------- 送る ----------------
+function exportRecord(r) {
+  return {
+    id: r.id, title: r.title, workDate: r.workDate, vehicleId: r.vehicleId || null, vehicleText: r.vehicleText || "",
+    laborCost: r.laborCost ?? null,
+    parts: (r.parts || []).map(p => ({ partNumber: p.partNumber, quantity: p.quantity ?? 1, unitPrice: p.unitPrice ?? null })),
+    steps: (r.steps || []).map(s => ({ text: s.text || "", images: (s.images || []).map(im => ({ name: im.name, data: im.data })) })),
+  };
+}
+
+async function sendUnsent() {
+  const list = (await allRecords()).filter(r => !r.sent);
+  if (!list.length) { toast("未送信の記録はありません"); return; }
+  const payload = { format: FILE_FORMAT, version: 1, createdAt: new Date().toISOString(), records: list.map(exportRecord) };
+  const name = `作業記録_スマホ_${stamp()}.json`;
+  const file = new File([JSON.stringify(payload)], name, { type: "application/json" });
+
+  let shared = false;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      shared = true;
+    } catch (err) {
+      if (err.name === "AbortError") return;   // 共有をやめた
+    }
+  }
+  if (!shared) {
+    // 共有できないブラウザ: ファイルとして保存する
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+
+  setTimeout(async () => {
+    const msg = shared
+      ? `OneDrive の「作業記録_スマホ取り込み」フォルダに保存できましたか?\n\n「OK」で ${list.length} 件を送信済みにします。`
+      : `「${name}」を保存しました。\nOneDrive の「作業記録_スマホ取り込み」フォルダへ移せましたか?\n\n「OK」で ${list.length} 件を送信済みにします。`;
+    if (!confirm(msg)) { toast("未送信のままにしました"); return; }
+    const at = new Date().toISOString();
+    for (const r of list) { r.sent = true; r.sentAt = at; await putRecord(r); }
+    toast(`${list.length} 件を送信済みにしました`);
+    renderList();
+  }, 300);
+}
+
+async function clearSent() {
+  const sent = (await allRecords()).filter(r => r.sent);
+  if (!sent.length) return;
+  if (!confirm(`送信済みの記録 ${sent.length} 件をこのスマホから消します。\nPCに取り込み終わっているか確かめてから消してください。\n\n消しますか?`)) return;
+  for (const r of sent) await deleteRecord(r.id);
+  toast(`${sent.length} 件を消しました`);
+  renderList();
+}
+
+// ---------------- ボタン ----------------
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.delStep !== undefined) {
+    readForm();
+    const i = Number(t.dataset.delStep);
+    const s = cur.steps[i];
+    if ((s.text.trim() || s.images.length) && !confirm(`作業 ${i + 1} を消しますか?`)) return;
+    cur.steps.splice(i, 1);
+    renderSteps();
+    return;
+  }
+  if (t.dataset.delImg !== undefined) {
+    readForm();
+    const [i, k] = t.dataset.delImg.split(":").map(Number);
+    if (!confirm("この写真を消しますか?")) return;
+    cur.steps[i].images.splice(k, 1);
+    renderSteps();
+    return;
+  }
+  if (t.dataset.delPart !== undefined) {
+    readForm();
+    cur.parts.splice(Number(t.dataset.delPart), 1);
+    renderParts();
+    updateTotal();
+    return;
+  }
+  switch (t.dataset.act) {
+    case "new": openEdit(blankRecord()); break;
+    case "loadCandidates": loadCandidates(); break;
+    case "send": sendUnsent(); break;
+    case "clearSent": clearSent(); break;
+    case "save": saveRecord(); break;
+    case "cancel": leaveEdit(); break;
+    case "addStep": readForm(); cur.steps.push({ text: "", images: [] }); renderSteps(); break;
+    case "addPart":
+      readForm();
+      cur.parts.push({ partNumber: "", quantity: 1, unitPrice: null });
+      renderParts();
+      document.querySelector(`[data-pn="${cur.parts.length - 1}"]`)?.focus();
+      break;
+    case "delete":
+      if (!confirm("この記録を削除しますか?")) return;
+      await deleteRecord(cur.id);
+      cur = null;
+      toast("削除しました");
+      await renderList();
+      show("list");
+      break;
+    case "unsend":
+      if (!confirm("未送信に戻しますか?\n(PCに取り込み済みの記録は、送り直しても二重にはなりません)")) return;
+      cur.sent = false; cur.sentAt = null;
+      await putRecord({ ...cur, isNew: undefined });
+      openEdit(cur);
+      break;
+  }
+});
+$("#backBtn").addEventListener("click", () => view === "edit" ? leaveEdit() : (renderList(), show("list")));
+$("#helpBtn").addEventListener("click", () => show("help"));
+
+// ---------------- 起動 ----------------
+(async () => {
+  try {
+    await renderList();
+  } catch (err) {
+    document.body.insertAdjacentHTML("afterbegin", `<div class="card notice">このブラウザでは記録を保存できません(${esc(err.message)})。プライベートブラウズを使っている場合は、通常のブラウズで開いてください。</div>`);
+  }
+  show("list");
+  if (!getCand() && !localStorage.getItem("helpShown")) { localStorage.setItem("helpShown", "1"); show("help"); }
+  // 記録が勝手に消されにくくする(対応しているブラウザだけ)
+  navigator.storage?.persist?.().catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
