@@ -1,5 +1,5 @@
 // 電波がなくても入力ページを開けるように、ページを保存しておく
-const CACHE = "sagyokiroku-v1";
+const CACHE = "sagyokiroku-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
